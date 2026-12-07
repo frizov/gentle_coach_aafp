@@ -1,0 +1,39 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode user/build artifacts
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# SwiftPM local checkout/build cache
+.build/
+.swiftpm/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# SQLite (development databases)
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
