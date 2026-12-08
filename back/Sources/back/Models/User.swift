@@ -43,7 +43,7 @@ final class User: Model, Content, @unchecked Sendable {
     
     @Field(key: "created_at")
     var createdAt: Date
-    /*
+    
     @Children(for: \.$user)
     var meals: [Meal]
     
@@ -58,7 +58,7 @@ final class User: Model, Content, @unchecked Sendable {
     
     @Children(for: \.$user)
     var dailyCalorieGoals: [DailyCalorieGoal]
-    */
+    
     @Siblings(through: UserFoodPreference.self,
               from: \.$user,
               to: \.$foodPreference)

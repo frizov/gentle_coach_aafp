@@ -32,8 +32,18 @@ func configure(_ app: Application) async throws {
   
     // ADD MIGRATIONS HERE
     app.migrations.add(CreateUser())
+    app.migrations.add(CreateFoodGroup())
     app.migrations.add(CreateFoodPreference())
+    app.migrations.add(CreatePhysicalActivityCategory())
+    app.migrations.add(CreateFood())
+    app.migrations.add(CreateMeal())
+    app.migrations.add(CreateDailyCalorieGoal())
+    app.migrations.add(CreateWeightGoal())
+    app.migrations.add(CreatePhysicalActivityGoal())
+    app.migrations.add(CreatePhysicalActivitySubcategory())
+    app.migrations.add(CreateMealFood())
     app.migrations.add(CreateUserFoodPreference())
+    app.migrations.add(CreatePhysicalActivity())
     
     // configure URL decoder to use ISO 8601 format
     let decoderConfiguration = URLEncodedFormDecoder(
