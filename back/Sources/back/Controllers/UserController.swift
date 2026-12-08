@@ -22,7 +22,7 @@ struct UserController: RouteCollection {
     }
 
     @Sendable
-    func create(req: Request) async throws -> UserDTO {
+    func create(req: Request) async throws -> UserResponseDTO {
         try CreateUserDTO.validate(content: req)
         var newUser = try req.content.decode(CreateUserDTO.self)
         newUser.password = try Bcrypt.hash(newUser.password)
@@ -63,7 +63,7 @@ struct UserController: RouteCollection {
     }
 
     @Sendable
-    func profile(req: Request) async throws -> UserDTO {
+    func profile(req: Request) async throws -> UserResponseDTO {
         let payload = try req.auth.require(UserPayload.self)
 
         guard let userDB = try await User.find(payload.id, on: req.db) else {
@@ -74,7 +74,7 @@ struct UserController: RouteCollection {
     }
     
     @Sendable
-    func updateProfile(req: Request) async throws -> UserDTO {
+    func updateProfile(req: Request) async throws -> UserResponseDTO {
         let payload = try req.auth.require(UserPayload.self)
         let updateData = try req.content.decode(UpdateUserDTO.self)
 

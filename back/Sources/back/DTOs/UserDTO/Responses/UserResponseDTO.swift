@@ -7,7 +7,7 @@
 
 import Vapor
 
-struct UserDTO: Content {
+struct UserResponseDTO: Content {
     let id: UUID?
     let firstName: String
     let lastName: String
@@ -21,8 +21,8 @@ struct UserDTO: Content {
 }
 
 extension User {
-    func toDTO() -> UserDTO {
-        UserDTO(
+    func toDTO() -> UserResponseDTO {
+        UserResponseDTO(
             id: self.id,
             firstName: self.firstName,
             lastName: self.lastName,

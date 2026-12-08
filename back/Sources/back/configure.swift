@@ -30,9 +30,10 @@ func configure(_ app: Application) async throws {
         app.middleware.use(GatekeeperMiddleware())
     }
   
-// ADD MIGRATIONS HERE
-//    app.migrations.add(CreateTodo())
+    // ADD MIGRATIONS HERE
     app.migrations.add(CreateUser())
+    app.migrations.add(CreateFoodPreference())
+    app.migrations.add(CreateUserFoodPreference())
     
     // configure URL decoder to use ISO 8601 format
     let decoderConfiguration = URLEncodedFormDecoder(

@@ -12,56 +12,16 @@ struct CreateUser: AsyncMigration {
         try await database
             .schema(User.schema)
             .id()
-            .field(
-                "first_name",
-                .string,
-                .required
-            )
-            .field(
-                "last_name",
-                .string,
-                .required
-            )
-            .field(
-                "password",
-                .string,
-                .required
-            )
-            .field(
-                "email",
-                .string,
-                .required
-            )
-            .field(
-                "birth_date",
-                .datetime,
-                .required
-            )
-            .field(
-                "sex",
-                .string,
-                .required
-            )
-            .field(
-                "height_cm",
-                .int,
-                .required
-            )
-            .field(
-                "weight_kg",
-                .int,
-                .required
-            )
-            .field(
-                "account_status",
-                .bool,
-                .required
-            )
-            .field(
-                "created_at",
-                .datetime,
-                .required
-            )
+            .field("first_name", .string, .required)
+            .field("last_name", .string, .required)
+            .field("password", .string, .required)
+            .field("email", .string, .required)
+            .field("birth_date", .datetime, .required)
+            .field("sex", .string, .required)
+            .field("height_cm", .int, .required)
+            .field("weight_kg", .int, .required)
+            .field("account_status", .bool, .required)
+            .field("created_at", .datetime, .required)
             .unique(on: "email")
             .create()
     }
