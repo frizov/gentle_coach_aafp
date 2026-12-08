@@ -6,5 +6,5 @@ func routes(_ app: Application) throws {
         "Gentle Coach"
     }
     
-    try app.register(collection: TodoController())
+    try app.register(collection: UserController())
 }

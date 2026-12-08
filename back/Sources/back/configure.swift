@@ -10,15 +10,49 @@ func configure(_ app: Application) async throws {
     // uncomment to serve files from /Public folder
     // app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
 
-    app.databases.use(DatabaseConfigurationFactory.mysql(
-        hostname: Environment.get("DATABASE_HOST") ?? "localhost",
-        port: Environment.get("DATABASE_PORT").flatMap(Int.init(_:)) ?? MySQLConfiguration.ianaPortNumber,
-        username: Environment.get("DATABASE_USERNAME") ?? "vapor_username",
-        password: Environment.get("DATABASE_PASSWORD") ?? "vapor_password",
-        database: Environment.get("DATABASE_NAME") ?? "vapor_database"
-    ), as: .mysql)
+    if app.environment == .testing {
+        app.databases.use(.sqlite(.memory), as: .sqlite)
+    } else {
+        app.databases.use(DatabaseConfigurationFactory.mysql(
+            hostname: Environment.get("DATABASE_HOST") ?? "localhost",
+            port: Environment.get("DATABASE_PORT").flatMap(Int.init(_:)) ?? MySQLConfiguration.ianaPortNumber,
+            username: Environment.get("DATABASE_USERNAME") ?? "root",
+            password: Environment.get("DATABASE_PASSWORD") ?? "",
+            database: Environment.get("DATABASE_NAME") ?? "gentle_coach",
+            tlsConfiguration: nil
+        ), as: .mysql)
+    }
 
-    app.migrations.add(CreateTodo())
+    app.caches.use(.memory)
+    
+    if app.environment != .testing {
+        app.gatekeeper.config = .init(maxRequests: 100, per: .minute)
+        app.middleware.use(GatekeeperMiddleware())
+    }
+  
+// ADD MIGRATIONS HERE
+//    app.migrations.add(CreateTodo())
+    app.migrations.add(CreateUser())
+    
+    // configure URL decoder to use ISO 8601 format
+    let decoderConfiguration = URLEncodedFormDecoder(
+        configuration: .init(dateDecodingStrategy: .iso8601)
+    )
+    ContentConfiguration.global.use(urlDecoder: decoderConfiguration)
+
+    app.http.server.configuration.port = 8081
+    
+    let corsMiddleware = CORSMiddleware(
+        configuration: CORSMiddleware.Configuration(
+            allowedOrigin: .all,
+            allowedMethods: [.GET, .POST, .PUT, .PATCH, .DELETE, .OPTIONS],
+            allowedHeaders: [.accept, .authorization, .contentType, .origin]
+        )
+    )
+    
+    if app.environment != .testing {
+        app.middleware.use(corsMiddleware)
+    }
 
     // register routes
     try routes(app)
