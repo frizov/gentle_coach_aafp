@@ -30,7 +30,7 @@ func configure(_ app: Application) async throws {
         app.middleware.use(GatekeeperMiddleware())
     }
   
-    // ADD MIGRATIONS HERE
+    // ADD MIGRATIONS HERE !!!!!!!!!!
     app.migrations.add(CreateUser())
     app.migrations.add(CreateFoodGroup())
     app.migrations.add(CreateFoodPreference())
