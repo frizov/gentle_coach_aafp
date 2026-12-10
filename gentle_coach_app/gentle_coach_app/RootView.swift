@@ -21,6 +21,7 @@ struct RootView: View {
         }
         .environment(userStore)
         .environment(userRepository)
+        .preferredColorScheme(.dark)
     }
 }
 
