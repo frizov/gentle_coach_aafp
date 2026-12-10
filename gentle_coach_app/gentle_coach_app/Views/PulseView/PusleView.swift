@@ -18,10 +18,10 @@ struct PulseView: View {
                     .fontWeight(.bold)
 
                 NavigationLink {
-                    UpdateProfileView()
+                    ProfileView()
                 } label: {
-                    Label("Edit Profile", systemImage: "person.crop.circle")
-                        .frame(maxWidth: .infinity)
+                    Image(systemName: "person.crop.circle")
+                        .foregroundStyle(.primaryText)
                 }
                 .buttonStyle(.borderedProminent)
                 .padding(.horizontal)

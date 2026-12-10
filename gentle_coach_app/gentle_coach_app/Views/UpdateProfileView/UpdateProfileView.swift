@@ -10,6 +10,7 @@ import SwiftUI
 struct UpdateProfileView: View {
     @Environment(UserStore.self) private var userStore
     @Environment(UserRepository.self) private var userRepository
+    @Environment(\.dismiss) private var dismiss
 
     @State private var viewModel: UpdateProfileViewModel?
 
@@ -21,11 +22,14 @@ struct UpdateProfileView: View {
                         HStack {
                             Spacer()
                             ProgressView("Loading profile...")
+                                .tint(Color.accentSaffron)
                             Spacer()
                         }
                     }
+                    .listRowBackground(Color.clear)
                 } else {
-                    Section("Account") {
+                    headerSection.backgroundStyle(.clear)
+                    Section("Type to update profile fields : ") {
                         TextField("First Name", text: Binding(
                             get: { viewModel.firstName },
                             set: { viewModel.firstName = $0 }
@@ -46,11 +50,12 @@ struct UpdateProfileView: View {
                             set: { viewModel.password = $0 }
                         ))
                     }
+                    .listRowBackground(Color.clear)
 
                     Section("Profile") {
                         if let birthDate = viewModel.birthDate {
                             LabeledContent("Birth Date") {
-                                Text(birthDate, style: .date)
+                                Text(birthDate.formatted(date: .abbreviated, time: .omitted))
                             }
                         }
 
@@ -72,41 +77,50 @@ struct UpdateProfileView: View {
                             set: { viewModel.weight = $0 }
                         ), in: 20...500)
                     }
+                    .listRowBackground(Color.clear)
                 }
 
                 if let errorMessage = viewModel.errorMessage {
                     Section {
                         Text(errorMessage)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Color.accentTerracotta)
                             .font(.footnote)
                     }
-                }
-
-                if viewModel.didSave {
-                    Section {
-                        Text("Profile updated.")
-                            .foregroundStyle(.green)
-                            .font(.footnote)
-                    }
+                    .listRowBackground(Color.clear)
                 }
 
                 Section {
-                    Button {
-                        Task {
-                            await viewModel.saveProfile()
+                    HStack(spacing: 16) {
+                        Spacer()
+
+                        Button("Cancel") {
+                            dismiss()
                         }
-                    } label: {
-                        if viewModel.isSaving {
-                            ProgressView()
-                        } else {
-                            Text("Save Changes")
+                        .buttonStyle(.glass)
+
+                        Button("Save") {
+                            Task {
+                                await viewModel.saveProfile()
+                            }
                         }
+                        .buttonStyle(.glass)
+                        .disabled(!viewModel.canSave || viewModel.isSaving)
+
+                        Spacer()
                     }
-                    .disabled(!viewModel.canSave)
+                    .frame(maxWidth: .infinity)
                 }
+                .listRowBackground(Color.clear)
             }
         }
-        .navigationTitle("Edit Profile")
+        .foregroundStyle(Color.primaryText)
+        .scrollContentBackground(.hidden)
+//        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .padding(.horizontal, 24)
+        .padding(.vertical, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .bhutaneseOcherBackground()
+        .preferredColorScheme(.dark)
         .task {
             if viewModel == nil {
                 let vm = UpdateProfileViewModel(
@@ -117,5 +131,32 @@ struct UpdateProfileView: View {
                 await vm.loadProfile()
             }
         }
+        .onChange(of: viewModel?.didSave) { _, didSave in
+            if didSave == true {
+                dismiss()
+            }
+        }
+    }
+    
+    private var headerSection: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "person.crop.circle.badge.magnifyingglass")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 100, height: 100)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(Color.accentSaffron, Color.accentSaffron)
+
+            if let firstName = viewModel?.firstName {
+                Text(firstName)
+                    .font(.title2)
+                    .tracking(1.5)
+                    .foregroundStyle(Color.primaryText)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .listRowBackground(Color.clear)
     }
 }
+
+

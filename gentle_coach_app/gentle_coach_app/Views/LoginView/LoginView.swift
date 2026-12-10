@@ -15,63 +15,73 @@ struct LoginView: View {
     @State private var showRegister = false
 
     var body: some View {
-        Form {
-            if let viewModel {
-                Section("Login") {
-                    TextField("Email", text: Binding(
-                        get: { viewModel.email },
-                        set: { viewModel.email = $0 }
-                    ))
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.emailAddress)
-                    .autocorrectionDisabled()
+        ZStack {
+            BrandTheme.bhutaneseOcher
 
-                    SecureField("Password", text: Binding(
-                        get: { viewModel.password },
-                        set: { viewModel.password = $0 }
-                    ))
-                }
+            Form {
+                if let viewModel {
+                    Section("Login") {
+                        TextField("Email", text: Binding(
+                            get: { viewModel.email },
+                            set: { viewModel.email = $0 }
+                        ))
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.emailAddress)
+                        .autocorrectionDisabled()
 
-                if let errorMessage = viewModel.errorMessage {
-                    Section {
-                        Text(errorMessage)
-                            .foregroundStyle(.red)
-                            .font(.footnote)
+                        SecureField("Password", text: Binding(
+                            get: { viewModel.password },
+                            set: { viewModel.password = $0 }
+                        ))
                     }
+                    .listRowBackground(Color.overlayDarkCharredCedar)
+
+                    if let errorMessage = viewModel.errorMessage {
+                        Section {
+                            Text(errorMessage)
+                                .foregroundStyle(.red)
+                                .font(.footnote)
+                        }
+                        .listRowBackground(Color.overlayDarkCharredCedar)
+                    }
+
+                    Section {
+                        Button {
+                            Task {
+                                await viewModel.login()
+                            }
+                        } label: {
+                            if viewModel.isLoading {
+                                ProgressView()
+                            } else {
+                                Text("Sign In")
+                            }
+                        }
+                        .disabled(viewModel.isLoading || viewModel.email.isEmpty || viewModel.password.isEmpty)
+                    }
+                    .listRowBackground(Color.overlayDarkCharredCedar)
                 }
 
                 Section {
-                    Button {
-                        Task {
-                            await viewModel.login()
-                        }
-                    } label: {
-                        if viewModel.isLoading {
-                            ProgressView()
-                        } else {
-                            Text("Sign In")
-                        }
+                    Button("Create an account") {
+                        showRegister = true
                     }
-                    .disabled(viewModel.isLoading || viewModel.email.isEmpty || viewModel.password.isEmpty)
+                }
+                .listRowBackground(Color.overlayDarkCharredCedar)
+            }
+            .scrollContentBackground(.hidden)
+            .task {
+                if viewModel == nil {
+                    viewModel = LoginViewModel(
+                        userRepository: userRepository,
+                        userStore: userStore
+                    )
                 }
             }
-
-            Section {
-                Button("Create an account") {
-                    showRegister = true
-                }
+            .sheet(isPresented: $showRegister) {
+                RegisterView(userRepository: userRepository, userStore: userStore)
             }
         }
-        .task {
-            if viewModel == nil {
-                viewModel = LoginViewModel(
-                    userRepository: userRepository,
-                    userStore: userStore
-                )
-            }
-        }
-        .sheet(isPresented: $showRegister) {
-            RegisterView(userRepository: userRepository, userStore: userStore)
-        }
+        .preferredColorScheme(.dark)
     }
 }

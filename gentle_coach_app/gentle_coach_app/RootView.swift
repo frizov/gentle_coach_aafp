@@ -22,6 +22,7 @@ struct RootView: View {
         .environment(userStore)
         .environment(userRepository)
     }
+
 }
 
 #Preview {
