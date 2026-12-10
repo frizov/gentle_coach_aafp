@@ -14,7 +14,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if userStore.token == nil {
-                LoginView()
+                AuthFlowView()
             } else {
                 MainTabView()
             }
@@ -22,7 +22,6 @@ struct RootView: View {
         .environment(userStore)
         .environment(userRepository)
     }
-
 }
 
 #Preview {

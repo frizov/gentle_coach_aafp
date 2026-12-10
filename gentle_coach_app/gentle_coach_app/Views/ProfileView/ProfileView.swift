@@ -129,12 +129,18 @@ struct ProfileView: View {
             Button("Update") {
                 showUpdateSheet = true
             }
-            .buttonStyle(.glass)
+            .foregroundStyle(Color.primaryText)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .glassEffect(.regular.tint(.accentTerracotta), in: .capsule)
 
             Button("Sign out") {
                 viewModel?.signOut()
             }
-            .buttonStyle(.glass)
+            .foregroundStyle(Color.primaryText)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .glassEffect(.regular.tint(.accentLavender), in: .capsule)
         }
         .frame(maxWidth: .infinity)
     }

@@ -27,25 +27,23 @@ final class UserRepository {
         }
     }
 
-    func registerAndLogin(registerRequest: CreateUserDTO) async -> AuthDTO? {
-        do {
-            _ = try await webService.apiCall(
-                url: "register",
-                method: "POST",
-                responseType: UserResponseDTO.self,
-                body: registerRequest
-            )
+    func registerAndLogin(registerRequest: CreateUserDTO) async throws -> AuthDTO {
+        _ = try await webService.apiCall(
+            url: "register",
+            method: "POST",
+            responseType: UserResponseDTO.self,
+            body: registerRequest
+        )
 
-            return await login(
-                loginRequestDTO: LoginRequestDTO(
-                    email: registerRequest.email,
-                    password: registerRequest.password
-                )
+        return try await webService.apiCall(
+            url: "login",
+            method: "POST",
+            responseType: AuthDTO.self,
+            body: LoginRequestDTO(
+                email: registerRequest.email,
+                password: registerRequest.password
             )
-        } catch {
-            print("Erreur API : \(error.localizedDescription), \(error)")
-            return nil
-        }
+        )
     }
 
     func getProfile(token: String) async -> UserResponseDTO? {

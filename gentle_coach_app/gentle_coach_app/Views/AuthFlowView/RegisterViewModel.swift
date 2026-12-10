@@ -58,13 +58,15 @@ final class RegisterViewModel {
             foodPreferenceIDs: nil
         )
 
-        guard let auth = await userRepository.registerAndLogin(registerRequest: dto) else {
-            errorMessage = "Registration failed. Check your details and try again."
-            return
-        }
-
-        if !userStore.setToken(token: auth.token) {
-            errorMessage = "Account created, but failed to save token."
+        do {
+            let auth = try await userRepository.registerAndLogin(registerRequest: dto)
+            if !userStore.setToken(token: auth.token) {
+                errorMessage = "Account created, but failed to save token."
+            }
+        } catch let APIError.httpError(_, message) {
+            errorMessage = message
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }

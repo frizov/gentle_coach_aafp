@@ -96,14 +96,20 @@ struct UpdateProfileView: View {
                         Button("Cancel") {
                             dismiss()
                         }
-                        .buttonStyle(.glass)
+                        .foregroundStyle(Color.primaryText)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
+                        .glassEffect(.regular.tint(.accentLavender), in: .capsule)
 
                         Button("Save") {
                             Task {
                                 await viewModel.saveProfile()
                             }
                         }
-                        .buttonStyle(.glass)
+                        .foregroundStyle(Color.primaryText)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 10)
+                        .glassEffect(.regular.tint(.accentTerracotta), in: .capsule)
                         .disabled(!viewModel.canSave || viewModel.isSaving)
 
                         Spacer()
@@ -143,7 +149,7 @@ struct UpdateProfileView: View {
             Image(systemName: "person.crop.circle.badge.magnifyingglass")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 100, height: 100)
+                .frame(width: 45, height: 45)
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(Color.accentSaffron, Color.accentSaffron)
 
