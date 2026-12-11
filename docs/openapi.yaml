@@ -1,0 +1,1131 @@
+openapi: 3.0.3
+info:
+  title: Gentle Coach API
+  version: 1.0.0
+  description: >
+    REST API specification for the Gentle Coach iOS application (Advanced Apple Foundation Program),
+    filtered strictly to the 26 endpoints actively consumed by the SwiftUI frontend.
+servers:
+  - url: http://localhost:8081
+    description: Local Vapor development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # --- Authentication & Users ---
+    LoginRequestDTO:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: alex@example.com
+        password:
+          type: string
+          format: password
+          example: secret123
+
+    AuthDTO:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+    CreateUserDTO:
+      type: object
+      required: [firstName, lastName, password, email, birthDate, sex, height, weight]
+      properties:
+        firstName:
+          type: string
+          minLength: 2
+        lastName:
+          type: string
+          minLength: 2
+        password:
+          type: string
+          minLength: 5
+          maxLength: 64
+        email:
+          type: string
+          format: email
+        birthDate:
+          type: string
+          format: date-time
+        sex:
+          type: string
+        height:
+          type: integer
+          minimum: 50
+          maximum: 300
+        weight:
+          type: integer
+          minimum: 20
+          maximum: 500
+        foodPreferenceIDs:
+          type: array
+          nullable: true
+          items:
+            type: string
+            format: uuid
+
+    UpdateUserDTO:
+      type: object
+      properties:
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        email:
+          type: string
+          format: email
+          nullable: true
+        password:
+          type: string
+          nullable: true
+        sex:
+          type: string
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+        weight:
+          type: integer
+          nullable: true
+        foodPreferenceIDs:
+          type: array
+          nullable: true
+          items:
+            type: string
+            format: uuid
+
+    UserResponseDTO:
+      type: object
+      required: [firstName, lastName, email, birthDate, sex, height, weight, accountStatus, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        birthDate:
+          type: string
+          format: date-time
+        sex:
+          type: string
+        height:
+          type: integer
+        weight:
+          type: integer
+        accountStatus:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    # --- Nutrition ---
+    FoodGroupResponseDTO:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    CreateFoodDTO:
+      type: object
+      required:
+        - name
+        - healthGrade
+        - countingUnitName
+        - countingUnitInG
+        - proteinsPer100g
+        - sugarsPer100g
+        - fatsPer100g
+        - caloriesPer100g
+        - foodGroupID
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        healthGrade:
+          type: integer
+          minimum: 1
+          maximum: 5
+        countingUnitName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        countingUnitInG:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        proteinsPer100g:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        sugarsPer100g:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        fatsPer100g:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        caloriesPer100g:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        foodGroupID:
+          type: string
+          format: uuid
+
+    FoodResponseDTO:
+      type: object
+      required:
+        - id
+        - name
+        - healthGrade
+        - countingUnitName
+        - countingUnitInG
+        - proteinsPer100g
+        - sugarsPer100g
+        - fatsPer100g
+        - caloriesPer100g
+        - foodGroupID
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        healthGrade:
+          type: integer
+        countingUnitName:
+          type: string
+        countingUnitInG:
+          type: integer
+        proteinsPer100g:
+          type: integer
+        sugarsPer100g:
+          type: integer
+        fatsPer100g:
+          type: integer
+        caloriesPer100g:
+          type: integer
+        foodGroupID:
+          type: string
+          format: uuid
+
+    MealFoodInputDTO:
+      type: object
+      properties:
+        foodID:
+          type: string
+          format: uuid
+          nullable: true
+        newFood:
+          $ref: '#/components/schemas/CreateFoodDTO'
+        quantityInUnits:
+          type: integer
+          nullable: true
+        quantityInGrams:
+          type: integer
+          nullable: true
+
+    CreateMealDTO:
+      type: object
+      required: [name, type, date]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        type:
+          type: string
+          minLength: 2
+          maxLength: 255
+        date:
+          type: string
+          format: date-time
+        foods:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/MealFoodInputDTO'
+
+    MealItemResponseDTO:
+      type: object
+      required: [id, foodID, foodName, quantityInUnits, quantityInGrams, calories, proteins, fats, sugars]
+      properties:
+        id:
+          type: string
+          format: uuid
+        foodID:
+          type: string
+          format: uuid
+        foodName:
+          type: string
+        quantityInUnits:
+          type: integer
+        quantityInGrams:
+          type: integer
+        calories:
+          type: integer
+        proteins:
+          type: integer
+        fats:
+          type: integer
+        sugars:
+          type: integer
+
+    MealResponseDTO:
+      type: object
+      required: [id, name, type, date, userID, totalCalories, totalProteins, totalFats, totalSugars, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+        date:
+          type: string
+          format: date-time
+        userID:
+          type: string
+          format: uuid
+        totalCalories:
+          type: integer
+        totalProteins:
+          type: integer
+        totalFats:
+          type: integer
+        totalSugars:
+          type: integer
+        totalHealthGrade:
+          type: integer
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MealItemResponseDTO'
+
+    # --- Physical Activities ---
+    PhysicalActivityCategoryResponseDTO:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    PhysicalActivitySubcategoryResponseDTO:
+      type: object
+      required: [id, name, zenGrade, calorieBurn, categoryID]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        zenGrade:
+          type: integer
+        calorieBurn:
+          type: integer
+        categoryID:
+          type: string
+          format: uuid
+
+    CreatePhysicalActivityDTO:
+      type: object
+      required: [name, date, durationSeconds, caloriesBurned, subcategoryID]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        date:
+          type: string
+          format: date-time
+        durationSeconds:
+          type: integer
+          minimum: 1
+          maximum: 86400
+        caloriesBurned:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        subcategoryID:
+          type: string
+          format: uuid
+
+    UpdatePhysicalActivityDTO:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date-time
+          nullable: true
+        durationSeconds:
+          type: integer
+          nullable: true
+        caloriesBurned:
+          type: integer
+          nullable: true
+        subcategoryID:
+          type: string
+          format: uuid
+          nullable: true
+
+    PhysicalActivityResponseDTO:
+      type: object
+      required: [id, name, date, durationSeconds, caloriesBurned, userID, subcategoryID]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        date:
+          type: string
+          format: date-time
+        durationSeconds:
+          type: integer
+        caloriesBurned:
+          type: integer
+        userID:
+          type: string
+          format: uuid
+        subcategoryID:
+          type: string
+          format: uuid
+
+    # --- Goals & Planning ---
+    CreateWeightGoalDTO:
+      type: object
+      required: [name, startDate, endDate, weightKg]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        weightKg:
+          type: integer
+          minimum: 20
+          maximum: 500
+
+    UpdateWeightGoalDTO:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          format: date-time
+          nullable: true
+        endDate:
+          type: string
+          format: date-time
+          nullable: true
+        weightKg:
+          type: integer
+          nullable: true
+
+    WeightGoalResponseDTO:
+      type: object
+      required: [id, name, startDate, endDate, weightKg, userID]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        weightKg:
+          type: integer
+        userID:
+          type: string
+          format: uuid
+
+    CreateDailyCalorieGoalDTO:
+      type: object
+      required: [name, date, calorieTarget]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        date:
+          type: string
+          format: date-time
+        calorieTarget:
+          type: integer
+          minimum: 500
+          maximum: 15000
+
+    UpdateDailyCalorieGoalDTO:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        date:
+          type: string
+          format: date-time
+          nullable: true
+        calorieTarget:
+          type: integer
+          nullable: true
+
+    DailyCalorieGoalResponseDTO:
+      type: object
+      required: [id, name, date, calorieTarget, userID]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        date:
+          type: string
+          format: date-time
+        calorieTarget:
+          type: integer
+        userID:
+          type: string
+          format: uuid
+
+    CreatePhysicalActivityGoalDTO:
+      type: object
+      required: [name, startDate, endDate, dailyTarget, metric]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 255
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        dailyTarget:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        metric:
+          type: string
+          minLength: 1
+          maxLength: 255
+
+    UpdatePhysicalActivityGoalDTO:
+      type: object
+      properties:
+        name:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          format: date-time
+          nullable: true
+        endDate:
+          type: string
+          format: date-time
+          nullable: true
+        dailyTarget:
+          type: integer
+          nullable: true
+        metric:
+          type: string
+          nullable: true
+
+    PhysicalActivityGoalResponseDTO:
+      type: object
+      required: [id, name, startDate, endDate, dailyTarget, metric, userID]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        dailyTarget:
+          type: integer
+        metric:
+          type: string
+        userID:
+          type: string
+          format: uuid
+
+    # --- Notifications ---
+    InternalNotificationDTO:
+      type: object
+      required: [id, type, category, title, message]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [reminder, encouragement, milestone]
+        category:
+          type: string
+          enum: [movement, calories, weight]
+        title:
+          type: string
+        message:
+          type: string
+        progressPercentage:
+          type: integer
+          nullable: true
+
+paths:
+  /register:
+    post:
+      tags: [Authentication & Users]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserDTO'
+      responses:
+        '200':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponseDTO'
+
+  /login:
+    post:
+      tags: [Authentication & Users]
+      summary: Authenticate user and obtain JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestDTO'
+      responses:
+        '200':
+          description: JWT access token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthDTO'
+
+  /users/profile:
+    get:
+      tags: [Authentication & Users]
+      summary: Fetch authenticated user profile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponseDTO'
+    put:
+      tags: [Authentication & Users]
+      summary: Update authenticated user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserDTO'
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponseDTO'
+
+  /food-groups:
+    get:
+      tags: [Nutrition]
+      summary: List all food groups
+      responses:
+        '200':
+          description: Array of food groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FoodGroupResponseDTO'
+
+  /foods:
+    get:
+      tags: [Nutrition]
+      summary: List foods (optionally filtered by foodGroupID)
+      parameters:
+        - in: query
+          name: foodGroupID
+          schema:
+            type: string
+            format: uuid
+          required: false
+      responses:
+        '200':
+          description: Array of foods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FoodResponseDTO'
+
+  /meals:
+    get:
+      tags: [Nutrition]
+      summary: List authenticated user's meals
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of user meals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MealResponseDTO'
+    post:
+      tags: [Nutrition]
+      summary: Log a new meal with optional food items
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMealDTO'
+      responses:
+        '200':
+          description: Created meal with computed nutrition totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MealResponseDTO'
+
+  /meals/{mealID}:
+    delete:
+      tags: [Nutrition]
+      summary: Delete a logged meal
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: mealID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Meal deleted
+
+  /physical-activity-categories:
+    get:
+      tags: [Physical Activities]
+      summary: List all physical activity categories
+      responses:
+        '200':
+          description: Array of activity categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PhysicalActivityCategoryResponseDTO'
+
+  /physical-activity-subcategories:
+    get:
+      tags: [Physical Activities]
+      summary: List physical activity subcategories (optionally filtered by categoryID)
+      parameters:
+        - in: query
+          name: categoryID
+          schema:
+            type: string
+            format: uuid
+          required: false
+      responses:
+        '200':
+          description: Array of activity subcategories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PhysicalActivitySubcategoryResponseDTO'
+
+  /physical-activities:
+    get:
+      tags: [Physical Activities]
+      summary: List authenticated user's physical activities
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of logged activities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PhysicalActivityResponseDTO'
+    post:
+      tags: [Physical Activities]
+      summary: Log a new physical activity
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePhysicalActivityDTO'
+      responses:
+        '200':
+          description: Created physical activity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhysicalActivityResponseDTO'
+
+  /physical-activities/{activityID}:
+    put:
+      tags: [Physical Activities]
+      summary: Update a logged physical activity
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: activityID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePhysicalActivityDTO'
+      responses:
+        '200':
+          description: Updated physical activity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhysicalActivityResponseDTO'
+    delete:
+      tags: [Physical Activities]
+      summary: Delete a logged physical activity
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: activityID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Activity deleted
+
+  /weight-goals:
+    get:
+      tags: [Goals & Planning]
+      summary: List user's weight goals
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of weight goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeightGoalResponseDTO'
+    post:
+      tags: [Goals & Planning]
+      summary: Create a weight goal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWeightGoalDTO'
+      responses:
+        '200':
+          description: Created weight goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeightGoalResponseDTO'
+
+  /weight-goals/{goalID}:
+    put:
+      tags: [Goals & Planning]
+      summary: Update a weight goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: goalID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWeightGoalDTO'
+      responses:
+        '200':
+          description: Updated weight goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeightGoalResponseDTO'
+    delete:
+      tags: [Goals & Planning]
+      summary: Delete a weight goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: goalID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Weight goal deleted
+
+  /daily-calorie-goals:
+    get:
+      tags: [Goals & Planning]
+      summary: List user's daily calorie goals
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of daily calorie goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DailyCalorieGoalResponseDTO'
+    post:
+      tags: [Goals & Planning]
+      summary: Create a daily calorie goal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDailyCalorieGoalDTO'
+      responses:
+        '200':
+          description: Created daily calorie goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyCalorieGoalResponseDTO'
+
+  /daily-calorie-goals/{goalID}:
+    put:
+      tags: [Goals & Planning]
+      summary: Update a daily calorie goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: goalID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDailyCalorieGoalDTO'
+      responses:
+        '200':
+          description: Updated daily calorie goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyCalorieGoalResponseDTO'
+    delete:
+      tags: [Goals & Planning]
+      summary: Delete a daily calorie goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: goalID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Daily calorie goal deleted
+
+  /physical-activity-goals:
+    get:
+      tags: [Goals & Planning]
+      summary: List user's physical activity goals
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of physical activity goals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PhysicalActivityGoalResponseDTO'
+    post:
+      tags: [Goals & Planning]
+      summary: Create a physical activity goal
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePhysicalActivityGoalDTO'
+      responses:
+        '200':
+          description: Created physical activity goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhysicalActivityGoalResponseDTO'
+
+  /physical-activity-goals/{goalID}:
+    put:
+      tags: [Goals & Planning]
+      summary: Update a physical activity goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: goalID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePhysicalActivityGoalDTO'
+      responses:
+        '200':
+          description: Updated physical activity goal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhysicalActivityGoalResponseDTO'
+    delete:
+      tags: [Goals & Planning]
+      summary: Delete a physical activity goal
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: goalID
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Physical activity goal deleted
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Compute daily goal progress reminders and milestones
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of dynamic in-app notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InternalNotificationDTO'
