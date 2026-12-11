@@ -10,6 +10,8 @@ import SwiftUI
 struct RootView: View {
     @State private var userStore = UserStore()
     @State private var userRepository = UserRepository()
+    @State private var physicalActivityRepository = PhysicalActivityRepository()
+    @State private var moveViewModel = MoveViewModel()
 
     var body: some View {
         Group {
@@ -21,7 +23,14 @@ struct RootView: View {
         }
         .environment(userStore)
         .environment(userRepository)
+        .environment(physicalActivityRepository)
+        .environment(moveViewModel)
         .preferredColorScheme(.dark)
+        .onChange(of: userStore.token) { _, newToken in
+            if newToken == nil {
+                moveViewModel.clearSessionData()
+            }
+        }
     }
 }
 

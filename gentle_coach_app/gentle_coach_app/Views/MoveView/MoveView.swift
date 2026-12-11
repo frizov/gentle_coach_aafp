@@ -9,14 +9,16 @@ import SwiftUI
 
 struct MoveView: View {
     @Environment(UserStore.self) private var userStore
-    @State private var viewModel = MoveViewModel()
+    @Environment(PhysicalActivityRepository.self) private var activityRepository
+    @Environment(MoveViewModel.self) private var viewModel
+
     @State private var isShowingAddSheet = false
-    
+
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
                 TabHeaderView(title: "Move")
-                
+
                 MovementSummaryCard(
                     title: viewModel.dateFilter.summaryTitle,
                     sessionCount: viewModel.summaryActivities.count,
@@ -25,13 +27,13 @@ struct MoveView: View {
                     zenGrade: viewModel.summaryAverageZenGrade,
                     onLogTap: { isShowingAddSheet = true }
                 )
-                
+
                 if let errorMessage = viewModel.errorMessage {
                     ErrorBannerView(message: errorMessage)
                 }
-                
-                HistoryFilterBar(viewModel: viewModel)
-                
+
+                ActivitiesSectionHeader(viewModel: viewModel)
+
                 HistoryListSection(viewModel: viewModel)
             }
             .padding(.horizontal, 24)
@@ -42,122 +44,42 @@ struct MoveView: View {
         .bhutaneseOcherBackground()
         .toolbar(.hidden, for: .navigationBar)
         .task {
-            await viewModel.loadAll(token: userStore.token)
+            await viewModel.loadAll(token: userStore.token, repository: activityRepository)
         }
         .refreshable {
-            await viewModel.loadAll(token: userStore.token)
+            await viewModel.loadAll(token: userStore.token, repository: activityRepository)
         }
         .sheet(isPresented: $isShowingAddSheet) {
-            AddActivitySheet(viewModel: viewModel)
+            AddActivitySheet()
                 .presentationDetents([.fraction(0.85), .large])
                 .presentationDragIndicator(.visible)
         }
     }
 }
 
-// MARK: - Dynamic Summary Card
+// MARK: - My Activities Header + Collapsible Filters
 
-private struct MovementSummaryCard: View {
-    let title: String
-    let sessionCount: Int
-    let minutes: Int
-    let calories: Int
-    let zenGrade: Int?
-    let onLogTap: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(Color.primaryText)
-
-                    Text("\(sessionCount) session\(sessionCount == 1 ? "" : "s") logged")
-                        .font(.caption)
-                        .foregroundStyle(Color.primaryText.opacity(0.65))
-                }
-
-                Spacer()
-
-                Button(action: onLogTap) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus")
-                        Text("Log")
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.accentSaffron)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .glassEffect(.regular, in: .capsule)
-                    .overlay {
-                        Capsule()
-                            .stroke(Color.accentSaffron.opacity(0.75), lineWidth: 1)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-
-            HStack(spacing: 12) {
-                MovementStatPill(value: "\(minutes)", unit: "min", label: "Active", icon: "clock.fill")
-                MovementStatPill(value: "\(calories)", unit: "kcal", label: "Burned", icon: "flame.fill")
-                MovementStatPill(value: zenGrade.map { "\($0)" } ?? "—", unit: "/10", label: "Zen Grade", icon: "sparkles")
-            }
-        }
-        .padding(20)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
-        .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Color.accentSaffron.opacity(0.35), lineWidth: 1)
-        }
-    }
-}
-
-private struct MovementStatPill: View {
-    let value: String
-    let unit: String
-    let label: String
-    let icon: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.caption2)
-                    .foregroundStyle(Color.accentSaffron)
-                Text(label)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Color.primaryText.opacity(0.65))
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(Color.primaryText)
-                Text(unit)
-                    .font(.caption2)
-                    .foregroundStyle(Color.primaryText.opacity(0.6))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-}
-
-// MARK: - History Filter & Sort Bar
-
-private struct HistoryFilterBar: View {
+private struct ActivitiesSectionHeader: View {
     @Bindable var viewModel: MoveViewModel
+    @State private var isExpanded = false
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Top Row: Title (+ small reset icon if secondary filters active) + Date + Sort
-            HStack(spacing: 6) {
-                Text("History (\(viewModel.filteredActivities.count))")
+            HStack(spacing: 8) {
+                Image(systemName: "figure.walk")
+                    .font(.headline)
+                    .foregroundStyle(Color.accentSaffron)
+
+                Text("My activities (\(viewModel.filteredActivities.count))")
                     .font(.headline)
                     .foregroundStyle(Color.primaryText)
-                    .fixedSize()
+
+                Spacer()
 
                 if viewModel.hasActiveSecondaryFilters {
                     Button {
@@ -168,51 +90,74 @@ private struct HistoryFilterBar: View {
                         Image(systemName: "arrow.counterclockwise")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Color.accentSaffron)
-                            .padding(6)
+                            .padding(8)
                             .glassEffect(.regular, in: .circle)
                     }
                     .buttonStyle(.plain)
                 }
 
-                Spacer(minLength: 4)
-
-                Menu {
-                    Picker("Date", selection: $viewModel.dateFilter) {
-                        ForEach(ActivityDateFilter.allCases) { option in
-                            Text(option.rawValue).tag(option)
-                        }
+                Button {
+                    withAnimation(.easeInOut(duration: 0.22)) {
+                        isExpanded.toggle()
                     }
                 } label: {
-                    FilterChipLabel(
-                        title: viewModel.dateFilter == .all ? "Date" : viewModel.dateFilter.rawValue,
-                        isActive: viewModel.dateFilter != .all
+                    HStack(spacing: 6) {
+                        Image(systemName: "line.3.horizontal.decrease.circle")
+                        Text("Filters")
+                        Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                            .font(.caption2)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(
+                        (isExpanded || viewModel.hasActiveSecondaryFilters)
+                        ? Color.accentSaffron
+                        : Color.primaryText.opacity(0.9)
                     )
-                }
-                .fixedSize()
-
-                Menu {
-                    Picker("Sort By", selection: $viewModel.sortOption) {
-                        ForEach(ActivitySortOption.allCases) { option in
-                            Text(option.rawValue).tag(option)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular, in: .capsule)
+                    .overlay {
+                        if isExpanded || viewModel.hasActiveSecondaryFilters {
+                            Capsule()
+                                .stroke(Color.accentSaffron.opacity(0.75), lineWidth: 1)
                         }
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.up.arrow.down")
-                        Text(viewModel.sortOption.rawValue)
-                    }
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(Color.primaryText.opacity(0.85))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .glassEffect(.regular, in: .capsule)
                 }
-                .fixedSize()
+                .buttonStyle(.plain)
             }
 
-            // Bottom Row: Always exactly 4 filters (Category, Type, Duration, Calories)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+            if isExpanded {
+                LazyVGrid(columns: columns, spacing: 10) {
+                    // Row 1, Col 1: Date
+                    Menu {
+                        Picker("Date", selection: $viewModel.dateFilter) {
+                            ForEach(ActivityDateFilter.allCases) { option in
+                                Text(option.rawValue).tag(option)
+                            }
+                        }
+                    } label: {
+                        FilterGridButtonLabel(
+                            title: viewModel.dateFilter == .all ? "Date" : viewModel.dateFilter.rawValue,
+                            isActive: viewModel.dateFilter != .all
+                        )
+                    }
+
+                    // Row 1, Col 2: Sort
+                    Menu {
+                        Picker("Sort By", selection: $viewModel.sortOption) {
+                            ForEach(ActivitySortOption.allCases) { option in
+                                Text(option.rawValue).tag(option)
+                            }
+                        }
+                    } label: {
+                        FilterGridButtonLabel(
+                            title: viewModel.sortOption.rawValue,
+                            leadingIcon: "arrow.up.arrow.down",
+                            isActive: false
+                        )
+                    }
+
+                    // Row 2, Col 1: Category
                     Menu {
                         Button("All Categories") {
                             viewModel.selectedCategoryID = nil
@@ -228,12 +173,13 @@ private struct HistoryFilterBar: View {
                             }
                         }
                     } label: {
-                        FilterChipLabel(
+                        FilterGridButtonLabel(
                             title: viewModel.selectedCategoryID.flatMap { viewModel.categoryByID[$0]?.name } ?? "Category",
                             isActive: viewModel.selectedCategoryID != nil
                         )
                     }
 
+                    // Row 2, Col 2: Type
                     Menu {
                         Button("All Types") {
                             viewModel.selectedSubcategoryID = nil
@@ -244,12 +190,13 @@ private struct HistoryFilterBar: View {
                             }
                         }
                     } label: {
-                        FilterChipLabel(
+                        FilterGridButtonLabel(
                             title: viewModel.selectedSubcategoryID.flatMap { viewModel.subcategoryByID[$0]?.name } ?? "Type",
                             isActive: viewModel.selectedSubcategoryID != nil
                         )
                     }
 
+                    // Row 3, Col 1: Duration
                     Menu {
                         Picker("Duration", selection: $viewModel.durationFilter) {
                             ForEach(ActivityDurationFilter.allCases) { option in
@@ -257,12 +204,13 @@ private struct HistoryFilterBar: View {
                             }
                         }
                     } label: {
-                        FilterChipLabel(
+                        FilterGridButtonLabel(
                             title: viewModel.durationFilter == .all ? "Duration" : viewModel.durationFilter.rawValue,
                             isActive: viewModel.durationFilter != .all
                         )
                     }
 
+                    // Row 3, Col 2: Calories
                     Menu {
                         Picker("Calories", selection: $viewModel.calorieFilter) {
                             ForEach(ActivityCalorieFilter.allCases) { option in
@@ -270,38 +218,48 @@ private struct HistoryFilterBar: View {
                             }
                         }
                     } label: {
-                        FilterChipLabel(
+                        FilterGridButtonLabel(
                             title: viewModel.calorieFilter == .all ? "Calories" : viewModel.calorieFilter.rawValue,
                             isActive: viewModel.calorieFilter != .all
                         )
                     }
                 }
-                .padding(.horizontal, 24)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
-            .padding(.horizontal, -24)
         }
     }
 }
 
-private struct FilterChipLabel: View {
+private struct FilterGridButtonLabel: View {
     let title: String
+    var leadingIcon: String? = nil
     let isActive: Bool
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 6) {
+            if let leadingIcon {
+                Image(systemName: leadingIcon)
+                    .font(.caption)
+            }
+
             Text(title)
+                .lineLimit(1)
+
+            Spacer(minLength: 4)
+
             Image(systemName: "chevron.down")
                 .font(.caption2)
         }
-        .font(.caption.weight(isActive ? .semibold : .regular))
-        .foregroundStyle(isActive ? Color.accentSaffron : Color.primaryText.opacity(0.85))
-        .padding(.horizontal, 11)
-        .padding(.vertical, 7)
+        .font(.subheadline.weight(isActive ? .semibold : .medium))
+        .foregroundStyle(isActive ? Color.accentSaffron : Color.primaryText.opacity(0.9))
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
         .glassEffect(.regular, in: .capsule)
         .overlay {
             if isActive {
                 Capsule()
-                    .stroke(Color.accentSaffron.opacity(0.85), lineWidth: 1)
+                    .stroke(Color.accentSaffron.opacity(0.75), lineWidth: 1)
             }
         }
     }
@@ -414,179 +372,12 @@ private struct ErrorBannerView: View {
     }
 }
 
-// MARK: - Add Activity Sheet
-
-private struct AddActivitySheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(UserStore.self) private var userStore
-
-    let viewModel: MoveViewModel
-
-    @State private var name: String = ""
-    @State private var selectedCategoryID: UUID?
-    @State private var selectedSubcategoryID: UUID?
-    @State private var date: Date = .now
-    @State private var durationMinutes: Int = 30
-
-    private var availableSubcategories: [PhysicalActivitySubcategoryResponseDTO] {
-        viewModel.subcategories(for: selectedCategoryID)
-    }
-
-    private var selectedSubcategory: PhysicalActivitySubcategoryResponseDTO? {
-        guard let selectedSubcategoryID else { return nil }
-        return viewModel.subcategoryByID[selectedSubcategoryID]
-    }
-
-    private var estimatedCalories: Int {
-        viewModel.calculateCalories(for: selectedSubcategoryID, durationMinutes: durationMinutes)
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if !viewModel.categories.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Category")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.primaryText.opacity(0.7))
-
-                            Picker("Category", selection: $selectedCategoryID) {
-                                ForEach(viewModel.categories) { category in
-                                    Text(category.name).tag(Optional(category.id))
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                        }
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Activity Type")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.primaryText.opacity(0.7))
-
-                        Picker("Activity Type", selection: $selectedSubcategoryID) {
-                            ForEach(availableSubcategories) { sub in
-                                Text("\(sub.name) (Zen \(sub.zenGrade))").tag(Optional(sub.id))
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .tint(Color.accentSaffron)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 14))
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Session Name")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.primaryText.opacity(0.7))
-
-                        TextField("e.g. Evening Walk", text: $name)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                            .glassEffect(.regular, in: .rect(cornerRadius: 14))
-                    }
-
-                    DatePicker("When", selection: $date)
-                        .tint(Color.accentSaffron)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 14))
-
-                    Stepper(value: $durationMinutes, in: 1...600, step: 5) {
-                        HStack {
-                            Text("Duration")
-                            Spacer()
-                            Text("\(durationMinutes) min")
-                                .foregroundStyle(Color.accentSaffron)
-                                .fontWeight(.semibold)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 14))
-
-                    HStack {
-                        Label("Estimated Burn", systemImage: "flame.fill")
-                            .foregroundStyle(Color.primaryText.opacity(0.85))
-                        Spacer()
-                        Text("\(estimatedCalories) kcal")
-                            .font(.headline)
-                            .foregroundStyle(Color.accentSaffron)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 14))
-                }
-                .padding(24)
-            }
-            .bhutaneseOcherBackground()
-            .navigationTitle("Log Activity")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .foregroundStyle(Color.primaryText.opacity(0.8))
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(viewModel.isSaving ? "Saving..." : "Add") {
-                        Task { await save() }
-                    }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Color.accentSaffron)
-                    .disabled(
-                        viewModel.isSaving ||
-                        selectedSubcategoryID == nil ||
-                        name.trimmingCharacters(in: .whitespaces).count < 2
-                    )
-                }
-            }
-            .onAppear {
-                let firstCategory = viewModel.categories.first
-                selectedCategoryID = firstCategory?.id
-                let firstSub = viewModel.subcategories(for: firstCategory?.id).first
-                selectedSubcategoryID = firstSub?.id
-                if let firstSub {
-                    name = firstSub.name
-                }
-            }
-            .onChange(of: selectedCategoryID) { _, newCatID in
-                let subs = viewModel.subcategories(for: newCatID)
-                if !subs.contains(where: { $0.id == selectedSubcategoryID }) {
-                    selectedSubcategoryID = subs.first?.id
-                }
-            }
-            .onChange(of: selectedSubcategoryID) { _, _ in
-                if let sub = selectedSubcategory,
-                   name.isEmpty || viewModel.subcategories.contains(where: { $0.name == name }) {
-                    name = sub.name
-                }
-            }
-        }
-    }
-
-    private func save() async {
-        guard let subID = selectedSubcategoryID else { return }
-        let success = await viewModel.logActivity(
-            name: name,
-            date: date,
-            durationMinutes: durationMinutes,
-            subcategoryID: subID,
-            token: userStore.token
-        )
-        if success {
-            dismiss()
-        }
-    }
-}
-
 #Preview {
     NavigationStack {
         MoveView()
     }
     .environment(UserStore())
+    .environment(PhysicalActivityRepository())
+    .environment(MoveViewModel())
     .preferredColorScheme(.dark)
 }

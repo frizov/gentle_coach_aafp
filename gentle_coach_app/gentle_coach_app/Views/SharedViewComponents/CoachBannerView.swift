@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct CoachBannerView: View {
-    
+
     var message: String? = nil
 
     @State private var activeMessage: String = ""
@@ -30,28 +30,24 @@ struct CoachBannerView: View {
                 .fill(Color.accentLavender.opacity(0.65))
                 .frame(height: 1.5)
 
-            HStack(spacing: 16) {
-                BrandIconView(size: 28)
+            HStack(spacing: 14) {
+                BrandIconView(size: 26)
                     .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
 
                 MarqueeQuoteText(text: activeMessage)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(Color.black.opacity(0.35), in: Capsule())
+            .glassEffect(.regular, in: .capsule)
+            .overlay {
+                Capsule()
+                    .stroke(Color.accentSaffron.opacity(0.35), lineWidth: 1)
+            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 6)
-        .padding(.bottom, 10)
-        .background {
-            LinearGradient(
-                colors: [
-                    Color.black.opacity(0.28),
-                    Color.black.opacity(0.12),
-                    .clear
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea(edges: .top)
-        }
+        .padding(.bottom, 8)
         .onAppear {
             if let message {
                 activeMessage = message
@@ -157,7 +153,6 @@ private struct MarqueeQuoteText: View {
             .lineLimit(1)
     }
 }
-
 
 extension View {
     func coachTopBanner(message: String? = nil) -> some View {

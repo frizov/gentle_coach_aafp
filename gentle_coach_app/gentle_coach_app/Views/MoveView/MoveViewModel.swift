@@ -55,8 +55,6 @@ enum ActivitySortOption: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class MoveViewModel {
-    private let repository = PhysicalActivityRepository()
-
     var categories: [PhysicalActivityCategoryResponseDTO] = []
     var subcategories: [PhysicalActivitySubcategoryResponseDTO] = []
     var activities: [PhysicalActivityResponseDTO] = []
@@ -72,6 +70,19 @@ final class MoveViewModel {
     var isLoading = false
     var isSaving = false
     var errorMessage: String?
+
+    // MARK: - Session Reset
+
+    func clearSessionData() {
+        activities = []
+        selectedCategoryID = nil
+        selectedSubcategoryID = nil
+        dateFilter = .today
+        durationFilter = .all
+        calorieFilter = .all
+        sortOption = .dateNewest
+        errorMessage = nil
+    }
 
     // MARK: - Lookups
 
@@ -203,7 +214,7 @@ final class MoveViewModel {
 
     // MARK: - Networking
 
-    func loadAll(token: String?) async {
+    func loadAll(token: String?, repository: PhysicalActivityRepository) async {
         guard let token else { return }
         isLoading = true
         errorMessage = nil
@@ -228,7 +239,8 @@ final class MoveViewModel {
         date: Date,
         durationMinutes: Int,
         subcategoryID: UUID,
-        token: String?
+        token: String?,
+        repository: PhysicalActivityRepository
     ) async -> Bool {
         guard let token else { return false }
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
