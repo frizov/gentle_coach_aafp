@@ -268,6 +268,8 @@ private struct FilterGridButtonLabel: View {
 // MARK: - Activities List
 
 private struct HistoryListSection: View {
+    @Environment(UserStore.self) private var userStore
+    @Environment(PhysicalActivityRepository.self) private var activityRepository
     let viewModel: MoveViewModel
 
     var body: some View {
@@ -302,7 +304,17 @@ private struct HistoryListSection: View {
                 ForEach(viewModel.filteredActivities) { activity in
                     let subcategory = viewModel.subcategoryByID[activity.subcategoryID]
                     let category = subcategory.flatMap { viewModel.categoryByID[$0.categoryID] }
-                    ActivityRowCard(activity: activity, category: category, subcategory: subcategory)
+                    ActivityRowCard(
+                        activity: activity,
+                        category: category,
+                        subcategory: subcategory
+                    ) {
+                        await viewModel.deleteActivity(
+                            activity,
+                            token: userStore.token,
+                            repository: activityRepository
+                        )
+                    }
                 }
             }
         }
@@ -313,6 +325,18 @@ private struct ActivityRowCard: View {
     let activity: PhysicalActivityResponseDTO
     let category: PhysicalActivityCategoryResponseDTO?
     let subcategory: PhysicalActivitySubcategoryResponseDTO?
+    let onDelete: () async -> Void
+
+    @State private var isExpanded = false
+    @State private var isDeleting = false
+
+    private var collapsedSubtitle: String {
+        var parts: [String] = []
+        if let category { parts.append(category.name) }
+        if let subcategory { parts.append(subcategory.name) }
+        parts.append(activity.date.formatted(date: .abbreviated, time: .shortened))
+        return parts.joined(separator: " • ")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -333,29 +357,84 @@ private struct ActivityRowCard: View {
                 }
             }
 
-            HStack(spacing: 6) {
-                if let category {
-                    Text(category.name)
-                }
-                if let subcategory {
-                    Text("• \(subcategory.name)")
-                }
-                Text("• \(activity.date.formatted(date: .abbreviated, time: .shortened))")
+            if !isExpanded {
+                Text(collapsedSubtitle)
+                    .font(.caption)
+                    .foregroundStyle(Color.primaryText.opacity(0.65))
+                    .lineLimit(1)
             }
-            .font(.caption)
-            .foregroundStyle(Color.primaryText.opacity(0.65))
-            .lineLimit(1)
 
             HStack(spacing: 16) {
                 Label("\(activity.durationSeconds / 60) min", systemImage: "clock")
                 Label("\(activity.caloriesBurned) kcal", systemImage: "flame")
+
+                Spacer()
+
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.accentBrightJuniper)
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(Color.primaryText.opacity(0.88))
+
+            if isExpanded {
+                Divider()
+                    .background(Color.white.opacity(0.12))
+
+                VStack(alignment: .leading, spacing: 6) {
+                    if let category {
+                        Text(category.name)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Color.primaryText)
+                    }
+
+                    if let subcategory {
+                        Text(subcategory.name)
+                            .font(.caption)
+                            .foregroundStyle(Color.primaryText.opacity(0.85))
+                    }
+
+                    Text(activity.date.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(Color.primaryText.opacity(0.65))
+                }
+
+                HStack {
+                    Spacer()
+
+                    Button {
+                        guard !isDeleting else { return }
+                        isDeleting = true
+                        Task {
+                            await onDelete()
+                            isDeleting = false
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "trash")
+                            Text(isDeleting ? "Deleting..." : "Delete Activity")
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.primaryText)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .glassEffect(.regular.tint(.accentLavender), in: .capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isDeleting)
+                }
+                .padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .glassEffect(.regular, in: .rect(cornerRadius: 20))
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isExpanded.toggle()
+            }
+        }
     }
 }
 

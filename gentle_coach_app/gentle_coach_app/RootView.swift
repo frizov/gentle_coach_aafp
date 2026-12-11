@@ -12,6 +12,8 @@ struct RootView: View {
     @State private var userRepository = UserRepository()
     @State private var physicalActivityRepository = PhysicalActivityRepository()
     @State private var moveViewModel = MoveViewModel()
+    @State private var nutritionRepository = NutritionRepository()
+    @State private var eatViewModel = EatViewModel()
 
     var body: some View {
         Group {
@@ -25,10 +27,13 @@ struct RootView: View {
         .environment(userRepository)
         .environment(physicalActivityRepository)
         .environment(moveViewModel)
+        .environment(nutritionRepository)
+        .environment(eatViewModel)
         .preferredColorScheme(.dark)
         .onChange(of: userStore.token) { _, newToken in
             if newToken == nil {
                 moveViewModel.clearSessionData()
+                eatViewModel.clearSessionData()
             }
         }
     }
