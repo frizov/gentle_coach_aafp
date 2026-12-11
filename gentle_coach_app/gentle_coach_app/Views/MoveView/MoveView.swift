@@ -51,8 +51,8 @@ struct MoveView: View {
         }
         .sheet(isPresented: $isShowingAddSheet) {
             AddActivitySheet()
-                .presentationDetents([.fraction(0.85), .large])
-                .presentationDragIndicator(.visible)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
         }
     }
 }

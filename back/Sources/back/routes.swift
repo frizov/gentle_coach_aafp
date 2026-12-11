@@ -16,4 +16,5 @@ func routes(_ app: Application) throws {
     try app.register(collection: PhysicalActivitySubcategoryController())
     try app.register(collection: PhysicalActivityGoalController())
     try app.register(collection: PhysicalActivityController())
+    try app.register(collection: NotificationController())
 }

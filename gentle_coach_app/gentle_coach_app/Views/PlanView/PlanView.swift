@@ -75,12 +75,12 @@ struct PlanView: View {
         .sheet(isPresented: $isShowingAddSheet) {
             AddGoalSheet(currentWeightKg: viewModel.currentUserWeightKg)
                 .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+                .presentationDragIndicator(.hidden)
         }
         .sheet(item: $editingGoal) { goal in
             AddGoalSheet(editingGoal: goal, currentWeightKg: viewModel.currentUserWeightKg)
                 .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+                .presentationDragIndicator(.hidden)
         }
     }
 

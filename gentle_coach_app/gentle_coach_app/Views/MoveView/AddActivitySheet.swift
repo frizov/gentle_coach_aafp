@@ -51,7 +51,6 @@ struct AddActivitySheet: View {
                     dismiss()
                 } label: {
                     HStack(spacing: 5) {
-//                        Image(systemName: "xmark")
                         Text("Cancel")
                     }
                     .font(.subheadline.weight(.semibold))
@@ -196,6 +195,7 @@ struct AddActivitySheet: View {
             }
         }
         .bhutaneseOcherBackground()
+        .interactiveDismissDisabled()
         .onAppear {
             let firstCategory = viewModel.categories.first
             selectedCategoryID = firstCategory?.id

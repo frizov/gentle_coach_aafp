@@ -16,6 +16,9 @@ struct RootView: View {
     @State private var eatViewModel = EatViewModel()
     @State private var planRepository = PlanRepository()
     @State private var planViewModel = PlanViewModel()
+    @State private var notificationRepository = NotificationRepository()
+    @State private var notificationManager = NotificationManager()
+    @State private var pulseViewModel = PulseViewModel()
     
     var body: some View {
         Group {
@@ -25,20 +28,25 @@ struct RootView: View {
                 MainTabView()
             }
         }
+        .preferredColorScheme(.dark)
         .environment(userStore)
         .environment(userRepository)
         .environment(physicalActivityRepository)
         .environment(moveViewModel)
         .environment(nutritionRepository)
         .environment(eatViewModel)
-        .preferredColorScheme(.dark)
         .environment(planRepository)
         .environment(planViewModel)
+        .environment(notificationRepository)
+        .environment(notificationManager)
+        .environment(pulseViewModel)
         .onChange(of: userStore.token) { _, newToken in
             if newToken == nil {
                 moveViewModel.clearSessionData()
                 eatViewModel.clearSessionData()
                 planViewModel.clearSessionData()
+                notificationManager.clearSessionData()
+                pulseViewModel.clearSessionData()
             }
         }
     }

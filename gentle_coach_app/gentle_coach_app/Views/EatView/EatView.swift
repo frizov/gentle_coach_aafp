@@ -54,7 +54,7 @@ struct EatView: View {
         .sheet(isPresented: $isShowingAddSheet) {
             AddMealSheet()
                 .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+                .presentationDragIndicator(.hidden)
         }
     }
 }

@@ -63,13 +63,11 @@ struct AddMealSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Custom Header Bar (avoids ToolbarItem double-glass wrapping)
             HStack(spacing: 12) {
                 Button {
                     dismiss()
                 } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: "xmark")
                         Text("Cancel")
                     }
                     .font(.subheadline.weight(.semibold))
@@ -271,6 +269,7 @@ struct AddMealSheet: View {
             }
         }
         .bhutaneseOcherBackground()
+        .interactiveDismissDisabled()
         .onAppear {
             customGroupID = viewModel.foodGroups.first?.id
             selectedFoodID = availableFoods.first?.id

@@ -13,9 +13,17 @@ struct TabHeaderView: View {
 
     var body: some View {
         HStack(alignment: .center) {
-            Text(title)
-                .font(.largeTitle.weight(.bold))
+            Text(title.uppercased())
+                .font(.title3.weight(.medium))
+                .tracking(3)
                 .foregroundStyle(Color.primaryText)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 10)
+                .glassEffect(.regular, in: .rect(cornerRadius: 16))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color.accentSaffron.opacity(0.85), lineWidth: 1.2)
+                }
 
             Spacer()
 

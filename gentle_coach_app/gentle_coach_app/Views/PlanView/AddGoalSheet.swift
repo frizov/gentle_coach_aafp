@@ -165,6 +165,7 @@ struct AddGoalSheet: View {
                 }
             }
         }
+        .interactiveDismissDisabled()
     }
 
     private var placeholderForCategory: String {
