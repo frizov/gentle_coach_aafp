@@ -28,6 +28,8 @@ struct PulseView: View {
             VStack(alignment: .leading, spacing: 20) {
                 TabHeaderView(title: "Pulse")
 
+                quickNavigationRow
+
                 PulseNotificationsSection(
                     notificationManager: notificationManager,
                     hasLoggedMeal: !eatViewModel.meals.isEmpty,
@@ -50,27 +52,90 @@ struct PulseView: View {
         }
         .refreshable {
             await refreshFeed()
+            await preloadSheetCatalogs()
         }
         .sheet(isPresented: $isShowingAddGoal, onDismiss: {
             Task { await refreshFeed() }
         }) {
             AddGoalSheet(currentWeightKg: planViewModel.currentUserWeightKg)
                 .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+                .presentationDragIndicator(.hidden)
         }
         .sheet(isPresented: $isShowingAddMeal, onDismiss: {
             Task { await refreshFeed() }
         }) {
             AddMealSheet()
                 .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
+                .presentationDragIndicator(.hidden)
         }
         .sheet(isPresented: $isShowingAddActivity, onDismiss: {
             Task { await refreshFeed() }
         }) {
             AddActivitySheet()
-                .presentationDetents([.fraction(0.85), .large])
-                .presentationDragIndicator(.visible)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+        }
+    }
+
+    private var quickNavigationRow: some View {
+        HStack(spacing: 12) {
+            NavigationLink {
+                PulseHistoryView()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentSaffron)
+
+                    Text("History")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.primaryText)
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.primaryText.opacity(0.6))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+                .glassEffect(.regular, in: .capsule)
+                .overlay {
+                    Capsule()
+                        .stroke(Color.accentSaffron.opacity(0.65), lineWidth: 1)
+                }
+            }
+            .buttonStyle(.plain)
+
+            NavigationLink {
+                PulseChartsView()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chart.bar.xaxis")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentSaffron)
+
+                    Text("Charts")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.primaryText)
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.primaryText.opacity(0.6))
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+                .glassEffect(.regular, in: .capsule)
+                .overlay {
+                    Capsule()
+                        .stroke(Color.accentSaffron.opacity(0.65), lineWidth: 1)
+                }
+            }
+            .buttonStyle(.plain)
         }
     }
 

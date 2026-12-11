@@ -22,18 +22,6 @@ struct MoveAnalyticsView: View {
         viewModel.activities(in: timeframe)
     }
 
-    private var barPoints: [ActivityBarPoint] {
-        viewModel.barChartPoints(timeframe: timeframe, grouping: barGrouping, metric: barMetric)
-    }
-
-    private var trendPoints: [PerformanceTrendPoint] {
-        viewModel.performanceTrendPoints(timeframe: timeframe, metric: trendMetric)
-    }
-
-    private var pieSlices: [ActivityShareSlice] {
-        viewModel.activityDistribution(timeframe: timeframe, mode: pieMode)
-    }
-
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
@@ -46,26 +34,13 @@ struct MoveAnalyticsView: View {
                 }
                 .pickerStyle(.segmented)
 
-                if scopedActivities.isEmpty {
-                    emptyStateCard
-                } else {
-                    VolumeBarChartCard(
-                        points: barPoints,
-                        metric: $barMetric,
-                        grouping: $barGrouping
-                    )
-
-                    PerformanceLineChartCard(
-                        points: trendPoints,
-                        metric: $trendMetric
-                    )
-
-                    SessionDistributionPieCard(
-                        slices: pieSlices,
-                        totalSessions: scopedActivities.count,
-                        mode: $pieMode
-                    )
-                }
+                MoveChartsSection(
+                    timeframe: timeframe,
+                    barMetric: $barMetric,
+                    barGrouping: $barGrouping,
+                    trendMetric: $trendMetric,
+                    pieMode: $pieMode
+                )
             }
             .padding(.horizontal, 24)
             .padding(.top, 8)
@@ -102,31 +77,80 @@ struct MoveAnalyticsView: View {
             Spacer()
         }
     }
+}
 
-    private var emptyStateCard: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "chart.bar.xaxis")
-                .font(.title)
-                .foregroundStyle(Color.accentSaffron)
+// MARK: - Reusable Move Charts Section
 
-            Text("No data for this period")
-                .font(.headline)
-                .foregroundStyle(Color.primaryText)
+struct MoveChartsSection: View {
+    @Environment(MoveViewModel.self) private var viewModel
 
-            Text("Switch to a wider timeframe above or log a session on the Move screen.")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Color.primaryText.opacity(0.65))
+    let timeframe: AnalyticsTimeframe
+    @Binding var barMetric: BarChartMetric
+    @Binding var barGrouping: BarChartGrouping
+    @Binding var trendMetric: PerformanceTrendMetric
+    @Binding var pieMode: PieBreakdownMode
+
+    private var scopedActivities: [PhysicalActivityResponseDTO] {
+        viewModel.activities(in: timeframe)
+    }
+
+    private var barPoints: [ActivityBarPoint] {
+        viewModel.barChartPoints(timeframe: timeframe, grouping: barGrouping, metric: barMetric)
+    }
+
+    private var trendPoints: [PerformanceTrendPoint] {
+        viewModel.performanceTrendPoints(timeframe: timeframe, metric: trendMetric)
+    }
+
+    private var pieSlices: [ActivityShareSlice] {
+        viewModel.activityDistribution(timeframe: timeframe, mode: pieMode)
+    }
+
+    var body: some View {
+        if scopedActivities.isEmpty {
+            VStack(spacing: 10) {
+                Image(systemName: "chart.bar.xaxis")
+                    .font(.title)
+                    .foregroundStyle(Color.accentSaffron)
+
+                Text("No movement data for this period")
+                    .font(.headline)
+                    .foregroundStyle(Color.primaryText)
+
+                Text("Switch to a wider timeframe above or log a session on the Move screen.")
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color.primaryText.opacity(0.65))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(28)
+            .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                VolumeBarChartCard(
+                    points: barPoints,
+                    metric: $barMetric,
+                    grouping: $barGrouping
+                )
+
+                PerformanceLineChartCard(
+                    points: trendPoints,
+                    metric: $trendMetric
+                )
+
+                SessionDistributionPieCard(
+                    slices: pieSlices,
+                    totalSessions: scopedActivities.count,
+                    mode: $pieMode
+                )
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(28)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24))
     }
 }
 
 // MARK: - 1. Bar Chart Card
 
-private struct VolumeBarChartCard: View {
+struct VolumeBarChartCard: View {
     let points: [ActivityBarPoint]
     @Binding var metric: BarChartMetric
     @Binding var grouping: BarChartGrouping
@@ -197,7 +221,7 @@ private struct VolumeBarChartCard: View {
 
 // MARK: - 2. Line Chart Card
 
-private struct PerformanceLineChartCard: View {
+struct PerformanceLineChartCard: View {
     let points: [PerformanceTrendPoint]
     @Binding var metric: PerformanceTrendMetric
 
@@ -289,7 +313,7 @@ private struct PerformanceLineChartCard: View {
 
 // MARK: - 3. Pie / Donut Chart Card
 
-private struct SessionDistributionPieCard: View {
+struct SessionDistributionPieCard: View {
     let slices: [ActivityShareSlice]
     let totalSessions: Int
     @Binding var mode: PieBreakdownMode
